@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Manager - Leave Management</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f2f5f7; margin: 0; padding: 30px; }
+    .card { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #ddd; vertical-align: top; }
+    button { padding: 6px 12px; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    .approve { background: #2e7d32; }
+    .reject { background: #c0362c; }
+    input[type=text] { padding: 6px; width: 160px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Team leave requests</h2>
+    <a href="{% url 'dashboard' %}">&larr; Back to my dashboard</a>
+    {% for m in messages %}<p style="color:green;">{{ m }}</p>{% endfor %}
+  </div>
+
+  <div class="card">
+    <h3>Pending requests</h3>
+    <table>
+      <tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Decision</th></tr>
+      {% for r in pending %}
+        <tr>
+          <td>{{ r.user.username }}</td>
+          <td>{{ r.leave_type.name }}</td>
+          <td>{{ r.start_date }}</td>
+          <td>{{ r.end_date }}</td>
+          <td>{{ r.days }}</td>
+          <td>{{ r.reason }}</td>
+          <td>
+            <form method="post">
+              {% csrf_token %}
+              <input type="text" name="comment" placeholder="Comment (optional)">
+              <button class="approve" formaction="{% url 'review_request' r.pk 'approve' %}">Approve</button>
+              <button class="reject" formaction="{% url 'review_request' r.pk 'reject' %}">Reject</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7">No pending requests.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>History</h3>
+    <table>
+      <tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Status</th><th>Comment</th></tr>
+      {% for r in history %}
+        <tr>
+          <td>{{ r.user.username }}</td><td>{{ r.leave_type.name }}</td>
+          <td>{{ r.start_date }}</td><td>{{ r.end_date }}</td><td>{{ r.days }}</td>
+          <td>{{ r.status }}</td><td>{{ r.manager_comment }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7">No history yet.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</body>
+</html>
