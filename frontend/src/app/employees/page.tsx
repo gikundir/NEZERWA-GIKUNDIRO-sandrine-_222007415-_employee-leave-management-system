@@ -12,6 +12,7 @@ type Employee = {
   user_id: number;
   name: string;
   email: string;
+  position: string;
   role: "employee" | "manager" | "admin";
   department_id: number | null;
   department: string | null;
@@ -96,7 +97,7 @@ function EmployeeDirectory() {
           if (!draft) return null;
           return (
             <form key={employee.id} onSubmit={(event) => void save(event, employee)} className="panel p-5 sm:p-6">
-              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="font-semibold">{employee.name}</h2><p className="mt-1 text-sm text-slate-500">{employee.email}</p></div><span className={`w-fit rounded-full px-2.5 py-1 text-xs font-semibold ${draft.is_active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{draft.is_active ? "Active" : "Deactivated"}</span></div>
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="font-semibold">{employee.name}</h2><p className="mt-1 text-sm text-slate-500">{employee.email}</p><p className="mt-1 text-sm text-slate-500">Position: {employee.position || "Not provided"}</p></div><span className={`w-fit rounded-full px-2.5 py-1 text-xs font-semibold ${draft.is_active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{draft.is_active ? "Active" : "Deactivated"}</span></div>
               <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">Role<select className="field mt-2 text-sm font-normal normal-case" value={draft.role} onChange={(event) => updateDraft(employee.id, { role: event.target.value as Employee["role"] })}><option value="employee">Employee</option><option value="manager">Manager</option><option value="admin">Administrator</option></select></label>
                 <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">Manager<select className="field mt-2 text-sm font-normal normal-case" value={draft.manager_id} onChange={(event) => updateDraft(employee.id, { manager_id: event.target.value })}><option value="">No manager assigned</option>{employees.filter((item) => item.role === "manager" && item.user_id !== employee.user_id).map((manager) => <option key={manager.user_id} value={manager.user_id}>{manager.name}</option>)}</select></label>

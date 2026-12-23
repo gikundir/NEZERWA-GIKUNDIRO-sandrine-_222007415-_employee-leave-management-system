@@ -18,6 +18,7 @@ class Profile(models.Model):
                                 related_name='team_members')
     department = models.ForeignKey(Department, on_delete=models.SET_NULL, null=True, blank=True)
     supabase_user_id = models.UUIDField(unique=True, null=True, blank=True, default=None)
+    position = models.CharField(max_length=120, blank=True, default="")
 
     def __str__(self):
         return f"{self.user.username} ({self.role})"

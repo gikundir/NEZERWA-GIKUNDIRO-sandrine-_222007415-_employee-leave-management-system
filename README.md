@@ -90,7 +90,7 @@ If you use Vercel preview deployments, update the API CORS configuration to allo
 4. In **Profiles**, change the Supabase user's role to **Administrator**. The first authenticated API-created user has a username beginning `supabase_`.
 5. Use **Employees** to assign manager roles, departments, and reporting relationships. Use **Leave settings** to configure leave types, holidays, departments, and employee balances.
 
-Employee registration always assigns the employee role. Users cannot grant themselves manager or administrator access.
+Employee registration captures a self-reported position for the administrator's employee directory and always assigns the employee role. Users cannot grant themselves manager or administrator access. Because email confirmation is disabled, neither the email address nor the stated position is independently verified.
 
 ## Validation
 

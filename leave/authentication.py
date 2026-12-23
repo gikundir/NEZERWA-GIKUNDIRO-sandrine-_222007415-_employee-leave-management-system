@@ -42,6 +42,15 @@ class SupabaseJWTAuthentication(BaseAuthentication):
         email = claims.get("email", "")
         metadata = claims.get("user_metadata") or {}
         full_name = metadata.get("full_name") or metadata.get("name", "")
+        position = metadata.get("position")
+        if position is None:
+            position = ""
+        elif not isinstance(position, str):
+            raise AuthenticationFailed("The account position is invalid.")
+        else:
+            position = position.strip()
+            if len(position) > 120:
+                raise AuthenticationFailed("Position must be 120 characters or fewer.")
         name_parts = full_name.strip().split(maxsplit=1) if isinstance(full_name, str) else []
         with transaction.atomic():
             user, created = User.objects.get_or_create(
@@ -70,7 +79,13 @@ class SupabaseJWTAuthentication(BaseAuthentication):
             if changed_fields:
                 user.save(update_fields=changed_fields)
 
-            profile, _ = Profile.objects.get_or_create(user=user)
+            profile, _ = Profile.objects.get_or_create(
+                user=user,
+                defaults={"position": position},
+            )
+            if position and profile.position != position:
+                profile.position = position
+                profile.save(update_fields=["position"])
             if profile.supabase_user_id is None:
                 profile.supabase_user_id = subject
                 profile.save(update_fields=["supabase_user_id"])

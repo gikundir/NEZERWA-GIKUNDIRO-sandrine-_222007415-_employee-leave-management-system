@@ -403,6 +403,7 @@ class AdminEmployeeListView(SupabaseAPIView):
                     "user_id": profile.user_id,
                     "name": profile.user.get_full_name() or profile.user.email,
                     "email": profile.user.email,
+                    "position": profile.position,
                     "role": profile.role,
                     "department_id": profile.department_id,
                     "department": profile.department.name if profile.department else None,

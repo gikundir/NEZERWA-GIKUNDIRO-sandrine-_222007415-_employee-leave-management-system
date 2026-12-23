@@ -237,6 +237,19 @@ class LeaveApiTests(TestCase):
         )
         self.assertEqual(denied.status_code, 403)
 
+    def test_admin_employee_directory_includes_position(self):
+        self.profile.position = "HR Officer"
+        self.profile.save(update_fields=["position"])
+        admin = User.objects.create_user(username="directory-admin")
+        Profile.objects.create(user=admin, role="admin")
+        self.client.force_authenticate(admin)
+
+        response = self.client.get("/api/admin/employees/")
+
+        self.assertEqual(response.status_code, 200)
+        employee = next(row for row in response.data if row["user_id"] == self.employee.pk)
+        self.assertEqual(employee["position"], "HR Officer")
+
     def test_manager_csv_report_is_limited_to_assigned_team_and_safe_for_spreadsheets(self):
         manager = User.objects.create_user(username="report-manager")
         Profile.objects.create(user=manager, role="manager")
@@ -283,7 +296,11 @@ class SupabaseAuthenticationTests(TestCase):
                 "aud": "authenticated",
                 "role": "authenticated",
                 "email": "new-employee@example.com",
-                "user_metadata": {"full_name": "New Employee", "role": "admin"},
+                "user_metadata": {
+                    "full_name": "New Employee",
+                    "position": "HR Officer",
+                    "role": "admin",
+                },
                 "exp": timezone.now() + timedelta(minutes=5),
             },
             "test-signing-secret-long-enough-for-hs256",
@@ -297,8 +314,29 @@ class SupabaseAuthenticationTests(TestCase):
         self.assertEqual(response.data["name"], "New Employee")
         self.assertEqual(response.data["role"], "employee")
         user = User.objects.get(email="new-employee@example.com")
+        self.assertEqual(Profile.objects.get(user=user).position, "HR Officer")
         self.assertFalse(user.has_usable_password())
         self.assertEqual(user.leavebalance_set.count(), LeaveType.objects.filter(is_active=True).count())
+
+    def test_position_metadata_longer_than_profile_limit_is_rejected(self):
+        token = jwt.encode(
+            {
+                "sub": "90f7a498-1675-44fd-858f-e8a4c726be98",
+                "iss": "https://leave-test.supabase.co/auth/v1",
+                "aud": "authenticated",
+                "role": "authenticated",
+                "email": "long-position@example.com",
+                "user_metadata": {"position": "x" * 121},
+                "exp": timezone.now() + timedelta(minutes=5),
+            },
+            "test-signing-secret-long-enough-for-hs256",
+            algorithm="HS256",
+        )
+
+        response = APIClient().get("/api/me/", HTTP_AUTHORIZATION=f"Bearer {token}")
+
+        self.assertEqual(response.status_code, 401)
+        self.assertFalse(User.objects.filter(email="long-position@example.com").exists())
 
     def test_deactivated_user_cannot_reuse_a_valid_supabase_token(self):
         subject = "3a74d5d9-9031-4ad0-9c26-d87cddce74de"
