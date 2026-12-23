@@ -40,7 +40,7 @@ export default function RegisterPage() {
       return;
     }
     if (data.session) router.replace("/");
-    else setMessage("Check your email to confirm your account, then sign in.");
+    else setError("Account created, but automatic sign-in failed. Please try signing in.");
   }
 
   return (
