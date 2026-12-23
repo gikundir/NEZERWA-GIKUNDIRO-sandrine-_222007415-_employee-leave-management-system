@@ -86,7 +86,7 @@ If you use Vercel preview deployments, update the API CORS configuration to allo
 
 1. Register and sign in to the frontend once. The first authenticated API call creates an employee profile and initial leave balances.
 2. Create a Django superuser from the Render Shell with `python manage.py createsuperuser`.
-3. Sign in to `https://<your-api-host>/admin/` using that Django admin account. The same Django superuser can sign in to the Vercel site using the **Django administrator** option on the login page; its API token is short-lived.
+3. Sign in to `https://<your-api-host>/admin/` using that Django admin account. On the Vercel site, use the same sign-in form: enter the Django username for administrator access or a work email for an employee account. Administrator API tokens are short-lived.
 4. In **Profiles**, change the Supabase user's role to **Administrator**. The first authenticated API-created user has a username beginning `supabase_`.
 5. Use **Employees** to assign manager roles, departments, and reporting relationships. Use **Leave settings** to configure leave types, holidays, departments, and employee balances.
 

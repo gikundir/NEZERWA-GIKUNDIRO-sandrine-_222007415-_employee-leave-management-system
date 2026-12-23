@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth-provider";
@@ -17,16 +17,15 @@ export function ProtectedPage({
 }) {
   const { session, loading, error: authError } = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileError, setProfileError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && !session) {
-      router.replace(pathname === "/admin-tools" ? "/login?mode=django-admin" : "/login");
+      router.replace("/login");
     }
-  }, [loading, pathname, router, session]);
+  }, [loading, router, session]);
 
   useEffect(() => {
     let active = true;
