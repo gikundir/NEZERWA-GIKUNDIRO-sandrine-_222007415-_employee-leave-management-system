@@ -1,6 +1,7 @@
 "use client";
 
-import type { Session, SupabaseClient } from "@supabase/supabase-js";
+import type { Session } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState } from "react";
 
 import { getSupabaseClient } from "@/lib/supabase";
