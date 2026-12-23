@@ -283,6 +283,33 @@ class LeaveApiTests(TestCase):
 
 
 @override_settings(
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
+)
+class DjangoAdminDashboardTests(TestCase):
+    def setUp(self):
+        admin_user = User.objects.create_superuser(
+            username="site-admin",
+            email="admin@example.com",
+            password="test-password",
+        )
+        self.client.force_login(admin_user)
+
+    def test_admin_index_shows_leavewise_and_provider_shortcuts(self):
+        response = self.client.get("/admin/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "View Leavewise site")
+        self.assertContains(response, "https://employee-leave-rw.vercel.app")
+        self.assertContains(response, "https://supabase.com/dashboard/project/ammclecuztfcpsvjiqaa/database/settings")
+        self.assertContains(response, "https://vercel.com/employee-leave/nezerwa-gikundiro-sandrine-222007415-employee-leave-management-system/settings/domains")
+        self.assertContains(response, "https://dashboard.render.com/web/srv-dchd0cegekts73evrq1g")
+        self.assertContains(response, "https://github.com/gikundir/NEZERWA-GIKUNDIRO-sandrine-_222007415-_employee-leave-management-system/settings/secrets/actions")
+
+
+@override_settings(
     SUPABASE_URL="https://leave-test.supabase.co",
     SUPABASE_JWT_SECRET="test-signing-secret-long-enough-for-hs256",
 )

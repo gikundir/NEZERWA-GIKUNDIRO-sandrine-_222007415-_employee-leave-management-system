@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.conf import settings
 from .models import (
     AuditLog,
     Department,
@@ -9,6 +10,11 @@ from .models import (
     Notification,
     Profile,
 )
+
+admin.site.site_header = "Leavewise administration"
+admin.site.site_title = "Leavewise admin"
+admin.site.index_title = "Administration control center"
+admin.site.site_url = settings.LEAVEWISE_SITE_URL
 
 
 @admin.register(Profile)

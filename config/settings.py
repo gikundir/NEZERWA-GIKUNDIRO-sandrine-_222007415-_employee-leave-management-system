@@ -71,7 +71,7 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / "templates"],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -158,6 +158,11 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Login settings for the Leave Management System
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
+
+LEAVEWISE_SITE_URL = os.environ.get(
+    "LEAVEWISE_SITE_URL",
+    "https://employee-leave-rw.vercel.app",
+)
 LOGOUT_REDIRECT_URL = 'login'
 
 FRONTEND_ORIGIN = os.environ.get("FRONTEND_ORIGIN", "http://localhost:3000").rstrip("/")

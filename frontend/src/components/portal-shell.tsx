@@ -7,7 +7,9 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  ShieldCheck,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -16,7 +18,7 @@ import { useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import type { UserProfile } from "@/lib/types";
 
-const baseLinks = [
+const baseLinks: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
   { href: "/requests", label: "My requests", icon: ClipboardCheck },
   { href: "/apply", label: "Apply for leave", icon: CalendarDays },
@@ -42,6 +44,7 @@ export function PortalShell({
   if (profile?.role === "admin") {
     links.push({ href: "/employees", label: "Employees", icon: ClipboardCheck });
     links.push({ href: "/settings", label: "Leave settings", icon: CalendarDays });
+    links.push({ href: "/admin-tools", label: "Admin center", icon: ShieldCheck });
   }
 
   async function signOut() {

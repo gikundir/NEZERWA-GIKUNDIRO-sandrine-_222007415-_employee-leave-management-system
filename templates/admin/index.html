@@ -1,0 +1,76 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'admin/css/dashboard.css' %}">
+<style>
+  .admin-center-intro {
+    margin: 0 0 1rem;
+    color: var(--body-quiet-color);
+  }
+  .admin-center-links {
+    display: grid;
+    gap: .65rem;
+    padding: .8rem;
+  }
+  .admin-center-link {
+    display: block;
+    padding: .85rem 1rem;
+    border: 1px solid var(--hairline-color);
+    border-radius: .65rem;
+    background: var(--body-bg);
+    text-decoration: none;
+  }
+  .admin-center-link:hover {
+    border-color: var(--link-fg);
+  }
+  .admin-center-link strong,
+  .admin-center-link span {
+    display: block;
+  }
+  .admin-center-link span {
+    margin-top: .25rem;
+    color: var(--body-quiet-color);
+    font-size: .85rem;
+  }
+</style>
+{% endblock %}
+
+{% block coltype %}colMS{% endblock %}
+{% block bodyclass %}{{ block.super }} dashboard{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
+</div>
+<div id="content-related">
+  <div class="module">
+    <h2>{% translate "Admin quick links" %}</h2>
+    <p class="admin-center-intro">{% translate "Provider dashboards open in a new tab and may require a separate sign-in." %}</p>
+    <div class="admin-center-links">
+      <a class="admin-center-link" href="{{ site_url }}" target="_blank" rel="noopener noreferrer">
+        <strong>{% translate "View Leavewise site" %}</strong>
+        <span>{% translate "Open the employee leave management app." %}</span>
+      </a>
+      <a class="admin-center-link" href="https://supabase.com/dashboard/project/ammclecuztfcpsvjiqaa/database/settings" target="_blank" rel="noopener noreferrer">
+        <strong>Supabase</strong>
+        <span>{% translate "Database and project settings" %}</span>
+      </a>
+      <a class="admin-center-link" href="https://vercel.com/employee-leave/nezerwa-gikundiro-sandrine-222007415-employee-leave-management-system/settings/domains" target="_blank" rel="noopener noreferrer">
+        <strong>Vercel</strong>
+        <span>{% translate "Deployment and domain settings" %}</span>
+      </a>
+      <a class="admin-center-link" href="https://dashboard.render.com/web/srv-dchd0cegekts73evrq1g" target="_blank" rel="noopener noreferrer">
+        <strong>Render</strong>
+        <span>{% translate "API service and deployments" %}</span>
+      </a>
+      <a class="admin-center-link" href="https://github.com/gikundir/NEZERWA-GIKUNDIRO-sandrine-_222007415-_employee-leave-management-system/settings/secrets/actions" target="_blank" rel="noopener noreferrer">
+        <strong>GitHub Actions</strong>
+        <span>{% translate "Repository workflows and secrets" %}</span>
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

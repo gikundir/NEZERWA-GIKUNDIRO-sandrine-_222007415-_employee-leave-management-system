@@ -80,7 +80,9 @@ function DashboardContent() {
     <>
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div><p className="text-sm font-medium text-teal-700">YOUR WORKSPACE</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Overview</h1><p className="mt-2 text-sm text-slate-500">A clear view of your time away and current requests.</p></div>
-        <Link href="/apply" className="primary-button"><ArrowUpRight size={17} /> New leave request</Link>
+        <Link href={adminSummary ? "/admin-tools" : "/apply"} className="primary-button">
+          <ArrowUpRight size={17} /> {adminSummary ? "Open admin center" : "New leave request"}
+        </Link>
       </div>
 
       {error && <p role="alert" className="mt-6 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
