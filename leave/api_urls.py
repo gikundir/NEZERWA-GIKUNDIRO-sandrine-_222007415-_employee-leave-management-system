@@ -4,6 +4,7 @@ from . import api_views
 
 urlpatterns = [
     path("health/", api_views.HealthView.as_view(), name="api_health"),
+    path("admin/login/", api_views.DjangoAdminLoginView.as_view(), name="api_django_admin_login"),
     path("me/", api_views.MeView.as_view(), name="api_me"),
     path("dashboard/", api_views.DashboardView.as_view(), name="api_dashboard"),
     path("leave-types/", api_views.LeaveTypeListView.as_view(), name="api_leave_types"),
@@ -21,6 +22,16 @@ urlpatterns = [
         name="api_notification_read",
     ),
     path("admin/summary/", api_views.AdminSummaryView.as_view(), name="api_admin_summary"),
+    path(
+        "admin/notifications/",
+        api_views.AdminNotificationListCreateView.as_view(),
+        name="api_admin_notifications",
+    ),
+    path(
+        "admin/audit-logs/",
+        api_views.AdminAuditLogListView.as_view(),
+        name="api_admin_audit_logs",
+    ),
     path("admin/employees/", api_views.AdminEmployeeListView.as_view(), name="api_admin_employees"),
     path(
         "admin/employees/<int:pk>/",

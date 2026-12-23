@@ -1,8 +1,11 @@
-import type { Session } from "@supabase/supabase-js";
+export type ApiSession = {
+  access_token: string;
+  auth_scheme: "Bearer" | "Django-Admin";
+};
 
 export async function apiRequest<T>(
   path: string,
-  session: Session | null,
+  session: ApiSession | null,
   init: RequestInit = {},
 ): Promise<T> {
   if (!session?.access_token) {
@@ -15,7 +18,7 @@ export async function apiRequest<T>(
   }
 
   const headers = new Headers(init.headers);
-  headers.set("Authorization", `Bearer ${session.access_token}`);
+  headers.set("Authorization", `${session.auth_scheme} ${session.access_token}`);
   if (init.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
@@ -28,6 +31,10 @@ export async function apiRequest<T>(
   const payload = await response.json().catch(() => null);
 
   if (!response.ok) {
+    if (response.status === 401 && session.auth_scheme === "Django-Admin") {
+      window.sessionStorage.removeItem("leavewise-admin-token");
+      window.dispatchEvent(new Event("leavewise-admin-auth-expired"));
+    }
     const message =
       payload?.detail ??
       Object.values(payload ?? {}).flat().find((value) => typeof value === "string") ??

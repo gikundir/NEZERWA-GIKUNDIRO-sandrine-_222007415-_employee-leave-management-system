@@ -5,6 +5,7 @@ from functools import lru_cache
 import jwt
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.core import signing
 from django.db import connection, transaction
 from rest_framework.authentication import BaseAuthentication, get_authorization_header
 from rest_framework.exceptions import AuthenticationFailed
@@ -15,6 +16,40 @@ from .models import LeaveBalance, LeaveType, Profile
 @lru_cache(maxsize=4)
 def _jwks_client(url):
     return jwt.PyJWKClient(url)
+
+
+class DjangoAdminTokenAuthentication(BaseAuthentication):
+    keyword = b"django-admin"
+
+    def authenticate_header(self, request):
+        return "Django-Admin"
+
+    def authenticate(self, request):
+        parts = get_authorization_header(request).split()
+        if not parts or parts[0].lower() != self.keyword:
+            return None
+        if len(parts) != 2:
+            raise AuthenticationFailed("Use a valid administrator access token.")
+
+        try:
+            payload = signing.loads(
+                parts[1].decode("utf-8"),
+                salt="leave.django-admin-api",
+                max_age=settings.DJANGO_ADMIN_API_TOKEN_MAX_AGE,
+            )
+            user_id = payload["user_id"]
+        except (signing.BadSignature, KeyError, TypeError, UnicodeDecodeError):
+            raise AuthenticationFailed("The administrator access token is invalid or expired.")
+
+        user = User.objects.filter(
+            pk=user_id,
+            is_active=True,
+            is_staff=True,
+            is_superuser=True,
+        ).first()
+        if user is None:
+            raise AuthenticationFailed("The administrator account is no longer active.")
+        return user, None
 
 
 class SupabaseJWTAuthentication(BaseAuthentication):

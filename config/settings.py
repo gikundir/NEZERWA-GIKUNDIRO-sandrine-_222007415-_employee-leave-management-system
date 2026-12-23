@@ -158,10 +158,11 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Login settings for the Leave Management System
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
+DJANGO_ADMIN_API_TOKEN_MAX_AGE = 60 * 60
 
 LEAVEWISE_SITE_URL = os.environ.get(
     "LEAVEWISE_SITE_URL",
-    "https://employee-leave-rw.vercel.app",
+    "https://employee-leave-rw.vercel.app/admin-tools",
 )
 LOGOUT_REDIRECT_URL = 'login'
 
@@ -206,11 +207,15 @@ if not DEBUG:
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
+        "leave.authentication.DjangoAdminTokenAuthentication",
         "leave.authentication.SupabaseJWTAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
+    "DEFAULT_THROTTLE_RATES": {
+        "django_admin_login": "5/min",
+    },
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
     ],

@@ -32,7 +32,7 @@ export function PortalShell({
   children: React.ReactNode;
   profile?: UserProfile | null;
 }) {
-  const { client } = useAuth();
+  const { session, signOut: signOutUser } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -48,13 +48,14 @@ export function PortalShell({
   }
 
   async function signOut() {
-    if (!client) {
+    if (!session) {
       router.replace("/login");
       return;
     }
-    const { error } = await client.auth.signOut();
-    if (error) {
-      window.alert(error.message);
+    try {
+      await signOutUser();
+    } catch (signOutError) {
+      window.alert(signOutError instanceof Error ? signOutError.message : "Could not sign out.");
       return;
     }
     router.replace("/login");

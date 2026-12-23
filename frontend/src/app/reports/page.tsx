@@ -35,7 +35,7 @@ function ReportsContent() {
     }
     try {
       const response = await fetch(`${apiUrl}/api/reports/leave.csv?${params}`, {
-        headers: { Authorization: `Bearer ${session.access_token}` },
+        headers: { Authorization: `${session.auth_scheme} ${session.access_token}` },
         cache: "no-store",
       });
       if (!response.ok) {

@@ -2,6 +2,9 @@ import csv
 from datetime import date
 
 from django.conf import settings
+from django.contrib.auth import authenticate
+from django.contrib.auth.models import User
+from django.core import signing
 from django.db import connection, transaction
 from django.db.models import Count, Sum
 from django.http import HttpResponse
@@ -10,6 +13,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from .api_serializers import (
@@ -22,6 +26,7 @@ from .api_serializers import (
     LeaveRequestCreateSerializer,
     LeaveRequestSerializer,
     LeaveTypeSerializer,
+    AdminNotificationCreateSerializer,
     NotificationSerializer,
     ReviewRequestSerializer,
 )
@@ -47,6 +52,47 @@ class SupabaseAPIView(APIView):
         return super().dispatch(request, *args, **kwargs)
 
 
+class DjangoAdminLoginThrottle(AnonRateThrottle):
+    scope = "django_admin_login"
+
+
+class DjangoAdminLoginView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = [DjangoAdminLoginThrottle]
+
+    def post(self, request):
+        username = request.data.get("username")
+        password = request.data.get("password")
+        if not isinstance(username, str) or not isinstance(password, str) or not username or not password:
+            return Response(
+                {"detail": "Enter your Django administrator username and password."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = authenticate(request, username=username, password=password)
+        if user is None or not user.is_active or not user.is_staff or not user.is_superuser:
+            return Response(
+                {"detail": "Invalid administrator credentials."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        Profile.objects.get_or_create(user=user, defaults={"role": "admin"})
+        token = signing.dumps(
+            {"user_id": user.pk},
+            salt="leave.django-admin-api",
+            compress=True,
+        )
+        response = Response(
+            {
+                "token": token,
+                "expires_in": settings.DJANGO_ADMIN_API_TOKEN_MAX_AGE,
+            }
+        )
+        response["Cache-Control"] = "no-store"
+        return response
+
+
 class HealthView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
@@ -57,14 +103,19 @@ class HealthView(APIView):
 
 class MeView(SupabaseAPIView):
     def get(self, request):
-        profile = Profile.objects.select_related("department").get(user=request.user)
+        profile = Profile.objects.select_related("department").filter(user=request.user).first()
+        if profile is None and not request.user.is_superuser:
+            return Response(
+                {"detail": "This account does not have a Leavewise profile."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
         return Response(
             {
                 "id": request.user.pk,
                 "email": request.user.email,
-                "name": request.user.get_full_name() or request.user.email,
-                "role": profile.role,
-                "department": profile.department.name if profile.department else None,
+                "name": request.user.get_full_name() or request.user.email or request.user.username,
+                "role": "admin" if request.user.is_superuser else profile.role,
+                "department": profile.department.name if profile and profile.department else None,
             }
         )
 
@@ -382,10 +433,82 @@ class AdminSummaryView(SupabaseAPIView):
                 "pending": LeaveRequest.objects.filter(status="pending").count(),
                 "approved": LeaveRequest.objects.filter(status="approved").count(),
                 "rejected": LeaveRequest.objects.filter(status="rejected").count(),
+                "leave_types": LeaveType.objects.count(),
+                "departments": Department.objects.count(),
+                "holidays": Holiday.objects.count(),
+                "notifications": Notification.objects.count(),
                 "request_status": list(
                     LeaveRequest.objects.values("status").annotate(count=Count("id"))
                 ),
             }
+        )
+
+
+class AdminNotificationListCreateView(SupabaseAPIView):
+    permission_classes = [IsAuthenticated, IsAdministrator]
+
+    def get(self, request):
+        notifications = Notification.objects.select_related("user").defer(
+            "user__password"
+        ).order_by("-created_at")[:100]
+        return Response(
+            [
+                {
+                    **NotificationSerializer(notification).data,
+                    "user_id": notification.user_id,
+                    "recipient": notification.user.get_full_name() or notification.user.email,
+                    "email": notification.user.email,
+                }
+                for notification in notifications
+            ]
+        )
+
+    def post(self, request):
+        serializer = AdminNotificationCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        notification = Notification.objects.create(**serializer.validated_data)
+        AuditLog.objects.create(
+            actor=request.user,
+            action="notification.created",
+            target_type="notification",
+            target_id=str(notification.pk),
+            details={"user_id": notification.user_id, "title": notification.title},
+        )
+        return Response(
+            {
+                **NotificationSerializer(notification).data,
+                "user_id": notification.user_id,
+                "recipient": notification.user.get_full_name() or notification.user.email,
+                "email": notification.user.email,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class AdminAuditLogListView(SupabaseAPIView):
+    permission_classes = [IsAuthenticated, IsAdministrator]
+
+    def get(self, request):
+        entries = AuditLog.objects.select_related("actor").defer(
+            "actor__password"
+        ).order_by("-created_at")[:100]
+        return Response(
+            [
+                {
+                    "id": entry.pk,
+                    "actor": (
+                        entry.actor.get_full_name() or entry.actor.email or entry.actor.username
+                        if entry.actor
+                        else "System"
+                    ),
+                    "action": entry.action,
+                    "target_type": entry.target_type,
+                    "target_id": entry.target_id,
+                    "details": entry.details,
+                    "created_at": entry.created_at,
+                }
+                for entry in entries
+            ]
         )
 
 

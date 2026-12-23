@@ -63,7 +63,7 @@ The configured Supabase project publishes an ES256 signing key through its JWKS 
 
 1. Push the repository to GitHub.
 2. In Render, create a Blueprint from the repository; `render.yaml` defines the Django web service.
-3. Set the Blueprint's `DATABASE_URL` to Supabase PostgreSQL, `SUPABASE_URL` to the Supabase project URL, `FRONTEND_ORIGIN` to the exact Vercel origin, and `DJANGO_ALLOWED_HOSTS` to the Render API hostname. Set `LEAVEWISE_SITE_URL` to the Vercel production URL if the Django admin's **View site** link should point to a different frontend URL. The current ES256 setup does not need `SUPABASE_JWT_SECRET`.
+3. Set the Blueprint's `DATABASE_URL` to Supabase PostgreSQL, `SUPABASE_URL` to the Supabase project URL, `FRONTEND_ORIGIN` to the exact Vercel origin, and `DJANGO_ALLOWED_HOSTS` to the Render API hostname. Set `LEAVEWISE_SITE_URL` to the Vercel **Admin Center** URL if the Django admin's **View site** link should point to a different frontend URL. The current ES256 setup does not need `SUPABASE_JWT_SECRET`.
 4. Keep `DJANGO_DEBUG=False` and `SUPABASE_RLS_ENABLED=True` in production. Do not expose `DATABASE_URL`, `DJANGO_SECRET_KEY`, or `SUPABASE_JWT_SECRET` to the frontend.
 5. Confirm `https://<your-api-host>/api/health/` returns `{"status":"ok"}`.
 
@@ -86,7 +86,7 @@ If you use Vercel preview deployments, update the API CORS configuration to allo
 
 1. Register and sign in to the frontend once. The first authenticated API call creates an employee profile and initial leave balances.
 2. Create a Django superuser from the Render Shell with `python manage.py createsuperuser`.
-3. Sign in to `https://<your-api-host>/admin/` using that Django admin account.
+3. Sign in to `https://<your-api-host>/admin/` using that Django admin account. The same Django superuser can sign in to the Vercel site using the **Django administrator** option on the login page; its API token is short-lived.
 4. In **Profiles**, change the Supabase user's role to **Administrator**. The first authenticated API-created user has a username beginning `supabase_`.
 5. Use **Employees** to assign manager roles, departments, and reporting relationships. Use **Leave settings** to configure leave types, holidays, departments, and employee balances.
 

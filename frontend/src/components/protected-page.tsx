@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth-provider";
@@ -17,13 +17,16 @@ export function ProtectedPage({
 }) {
   const { session, loading, error: authError } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileError, setProfileError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!loading && !session) router.replace("/login");
-  }, [loading, router, session]);
+    if (!loading && !session) {
+      router.replace(pathname === "/admin-tools" ? "/login?mode=django-admin" : "/login");
+    }
+  }, [loading, pathname, router, session]);
 
   useEffect(() => {
     let active = true;
@@ -56,7 +59,7 @@ export function ProtectedPage({
   if (loading || (session && profileLoading)) {
     return <div className="grid min-h-screen place-items-center text-sm text-slate-500">Loading your workspace…</div>;
   }
-  if (authError || profileError) {
+  if ((authError && !session) || profileError) {
     return <div role="alert" className="mx-auto mt-20 max-w-lg rounded-2xl bg-white p-8 text-rose-700 shadow-card">{authError || profileError}</div>;
   }
   if (!session) return null;

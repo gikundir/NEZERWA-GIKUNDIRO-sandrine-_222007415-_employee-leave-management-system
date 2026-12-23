@@ -71,6 +71,15 @@ class NotificationSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class AdminNotificationCreateSerializer(serializers.Serializer):
+    user_id = serializers.PrimaryKeyRelatedField(
+        source="user",
+        queryset=User.objects.filter(is_active=True),
+    )
+    title = serializers.CharField(max_length=160, trim_whitespace=True)
+    message = serializers.CharField(trim_whitespace=True)
+
+
 class EmployeeUpdateSerializer(serializers.Serializer):
     role = serializers.ChoiceField(choices=("employee", "manager", "admin"), required=False)
     manager_id = serializers.PrimaryKeyRelatedField(

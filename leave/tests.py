@@ -7,11 +7,13 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from .models import (
+    AuditLog,
     Department,
     Holiday,
     LeaveBalance,
     LeaveRequest,
     LeaveType,
+    Notification,
     Profile,
 )
 from .working_days import count_working_days
@@ -302,11 +304,87 @@ class DjangoAdminDashboardTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "View Leavewise site")
-        self.assertContains(response, "https://employee-leave-rw.vercel.app")
+        self.assertContains(response, "https://employee-leave-rw.vercel.app/admin-tools")
         self.assertContains(response, "https://supabase.com/dashboard/project/ammclecuztfcpsvjiqaa/database/settings")
         self.assertContains(response, "https://vercel.com/employee-leave/nezerwa-gikundiro-sandrine-222007415-employee-leave-management-system/settings/domains")
         self.assertContains(response, "https://dashboard.render.com/web/srv-dchd0cegekts73evrq1g")
         self.assertContains(response, "https://github.com/gikundir/NEZERWA-GIKUNDIRO-sandrine-_222007415-_employee-leave-management-system/settings/secrets/actions")
+
+
+class DjangoAdminWebsiteAuthTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_superuser(
+            username="website-admin",
+            email="admin@example.com",
+            password="secure-test-password",
+        )
+        self.client = APIClient()
+
+    def admin_token(self):
+        response = self.client.post(
+            "/api/admin/login/",
+            {"username": "website-admin", "password": "secure-test-password"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        return response.data["token"]
+
+    def test_django_superuser_can_sign_in_to_site_api(self):
+        token = self.admin_token()
+
+        response = self.client.get(
+            "/api/me/",
+            HTTP_AUTHORIZATION=f"Django-Admin {token}",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["role"], "admin")
+        self.assertEqual(Profile.objects.get(user=self.admin).role, "admin")
+        self.assertEqual(
+            self.client.get(
+                "/api/admin/summary/",
+                HTTP_AUTHORIZATION=f"Django-Admin {token}",
+            ).status_code,
+            200,
+        )
+
+    def test_non_superuser_cannot_use_django_admin_site_login(self):
+        User.objects.create_user(
+            username="regular-user",
+            password="secure-test-password",
+            is_staff=True,
+        )
+
+        response = self.client.post(
+            "/api/admin/login/",
+            {"username": "regular-user", "password": "secure-test-password"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 401)
+
+    def test_admin_can_send_a_notification_and_view_audit_history(self):
+        recipient = User.objects.create_user(
+            username="notification-recipient",
+            email="recipient@example.com",
+        )
+        token = self.admin_token()
+        authorization = {"HTTP_AUTHORIZATION": f"Django-Admin {token}"}
+
+        created = self.client.post(
+            "/api/admin/notifications/",
+            {"user_id": recipient.pk, "title": "Welcome", "message": "Welcome to Leavewise."},
+            format="json",
+            **authorization,
+        )
+        history = self.client.get("/api/admin/audit-logs/", **authorization)
+
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.data["recipient"], "recipient@example.com")
+        self.assertEqual(Notification.objects.count(), 1)
+        self.assertEqual(AuditLog.objects.get().action, "notification.created")
+        self.assertEqual(history.status_code, 200)
+        self.assertEqual(history.data[0]["action"], "notification.created")
 
 
 @override_settings(
